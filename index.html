@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aurora Gate v0.2</title>
+<style>
+body{font-family:sans-serif;background:#0a0f1a;color:#e0e8f0;display:flex;justify-content:center;align-items:center;height:100vh}
+.container{width:420px;background:#111a2a;padding:20px;border-radius:10px}
+button{margin-top:10px;padding:8px;width:100%;cursor:pointer}
+.output{margin-top:10px;font-size:12px;background:#000;padding:8px;height:100px;overflow:auto}
+</style>
+</head>
+<body>
+<div class="container">
+<h3>Aurora Gate v0.2</h3>
+
+<button onclick="createOwner()">Create Owner Key</button>
+<button onclick="authOwner()">Authenticate Owner</button>
+
+<hr>
+
+<button onclick="createUser()">Create User Key</button>
+<button onclick="authUser()">Authenticate User</button>
+
+<div class="output" id="log"></div>
+</div>
+
+<script>
+let ownerKey=null;
+let ownerPub=null;
+let userKey=null;
+let userPub=null;
+
+function log(msg){
+ document.getElementById('log').innerHTML+=msg+"<br>";
+}
+
+async function createOwner(){
+ ownerKey=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+ ownerPub=ownerKey.publicKey;
+ log('Owner key created');
+}
+
+async function authOwner(){
+ if(!ownerKey)return log('No owner key');
+ const challenge=crypto.getRandomValues(new Uint8Array(32));
+ const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},ownerKey.privateKey,challenge);
+ const valid=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},ownerPub,sig,challenge);
+ log(valid?'Owner authenticated':'Owner failed');
+}
+
+async function createUser(){
+ userKey=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+ userPub=userKey.publicKey;
+ log('User key created');
+}
+
+async function authUser(){
+ if(!userKey)return log('No user key');
+ const challenge=crypto.getRandomValues(new Uint8Array(32));
+ const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},userKey.privateKey,challenge);
+ const valid=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},userPub,sig,challenge);
+ log(valid?'User cabinet unlocked':'User failed');
+}
+</script>
+</body>
+</html>
